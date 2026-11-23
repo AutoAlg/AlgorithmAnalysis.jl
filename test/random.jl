@@ -423,3 +423,16 @@ end
     end
 
 end
+
+# n step gradient descent
+# n step nesterov's fast gradient
+# n step heavy ball
+
+# do a large amount of tests on each for the stochastic case
+# derive formulas for each
+
+
+
+# extended lit review
+# more on algorithm analysis frameworks
+# writeup on how to derive the formulas from the tests

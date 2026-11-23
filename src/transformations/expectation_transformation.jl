@@ -30,17 +30,16 @@ function expectation_transformation(node::Node{<:Union{R, Rⁿ}})
     return rewrite(node, [
 
         @rule(E(+(~~X)) => sum(map(expr -> E(expr), ~~X))),
-
         @rule(E(~X - ~Y) => E(~X) - E(~Y)),
+        
         @rule(E(-(~X)) => R(-1.0) * E(~X)),
-
-        @rule(E(~X * ~Y) => (E(~X) * E(~Y) + Cov(~X, ~Y)) where are_random(~X, ~Y)),
-        @rule(E(~X ⋅ ~Y) => (E(~X) ⋅ E(~Y) + Cov(~X, ~Y)) where are_random(~X, ~Y)),
-
         @rule(E(~a * ~X) => (~a * E(~X)) where (is_random(~X) && is_deterministic(~a))),
         @rule(E(~X * ~a) => (~a * E(~X)) where (is_random(~X) && is_deterministic(~a))),
         @rule(E(~a ⋅ ~X) => (~a ⋅ E(~X)) where (is_random(~X) && is_deterministic(~a))),
         @rule(E(~X ⋅ ~a) => (~a ⋅ E(~X)) where (is_random(~X) && is_deterministic(~a))),
+
+        @rule(E(~X * ~Y) => (E(~X) * E(~Y) + Cov(~X, ~Y)) where are_random(~X, ~Y)),
+        @rule(E(~X ⋅ ~Y) => (E(~X) ⋅ E(~Y) + Cov(~X, ~Y)) where are_random(~X, ~Y)),
 
         @rule(Var(~X) => Cov(~X, ~X)),
 
