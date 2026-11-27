@@ -42,10 +42,9 @@ perf_n::Vector{Any} = map((x) -> E((x - xs)^2), x_k)
 iobuf = IOBuffer()
 
 function calculate_measure(α, v, μ, L, n)
-
     rho = max(1.0 - α*μ, 1.0 - α*L)
 
-    return rho^n + α * v
+    return rho^2^n + α^2 * v^2
 end
 
 for (idx, perf) in enumerate(perf_n) 
@@ -59,13 +58,15 @@ for (idx, perf) in enumerate(perf_n)
                 if measure isa Number
                     clamped_measure = measure;
                 else
-                    clamped_measure = "DNF"
+                    clamped_measure = 1000.0
                 end
-                error = abs(measure - calculate_measure(alpha, variance, 1.0, 10.0, idx - 1))
+                error = clamped_measure - calculate_measure(alpha, variance, 1.0, 10.0, idx - 1)
                 println(iobuf, "Alpha: $(alpha) | Variance: $(variance) | steps: $(idx - 1) | measure: $clamped_measure | error: $error")
             end
         end
+        println(iobuf)
     end
+    println(iobuf)
 end
 
 print(String(take!(iobuf)))
