@@ -1,49 +1,72 @@
 using AlgorithmAnalysis
 
 @alg begin
-    X ∈ RandomRⁿ
-end
-
-print(X)
-
-@alg begin
     α, μ, L, v ∈ R, x_0, xs ∈ Rⁿ, f ∈ differentiable_functional(Rⁿ)
-    ξ ∈ RandomRⁿ  
+    ξ_0, ξ_1, ξ_2, ξ_3, ξ_4, ξ_5 ∈ RandomRⁿ  
 end
 
-cμ_ξ = (E(ξ)^2 == 0.0)
 cdist_x = ((x_0 - xs)^2 <= 1.0)
 cf = (f'(xs)^2 == 0.0) ∧ sector_bounded(f, μ, L)
-cξ_1 = (Var(ξ) <= v)
 
-constraints = cμ_ξ ∧ cdist_x ∧ cf ∧ cξ_1
+global_constraints = cdist_x ∧ cf
 
+ξ_k = [ξ_0, ξ_1, ξ_2, ξ_3, ξ_4, ξ_5]
+max_k = length(ξ_k)
 
-x_1 = x_0 - α * (f'(x_0) + ξ)
-x_2 = x_1 - α * (f'(x_1) + ξ)
-x_3 = x_2 - α * (f'(x_2) + ξ)
+x_k::Vector{Any} = [x_0];
 
-perf_1 = E((x_1 - xs)^2)
-perf_2 = E((x_2 - xs)^2)
-perf_3 = E((x_3 - xs)^2)
+for i in range(1, max_k)
+    x_n1 = x_k[end];
+    
+    push!(x_k, x_n1 - α * (f'(x_n1) + ξ_k[i]))
+end
 
+constraint_k::Vector{Any} = [];
+
+for i in eachindex(ξ_k)
+    cs = (Var(ξ_k[i]) <= v) ∧ (E(ξ_k[i])^2 == 0.0)
+
+    for j in range(1, i)
+        cs = cs ∧ (Cov(ξ_k[i], f'(x_k[j])) == 0.0)
+
+        if j != i
+            cs = cs ∧ (Cov(ξ_k[i], ξ_k[j]) == 0.0)
+        end
+    end
+
+    push!(constraint_k, cs)
+end
+
+perf_n::Vector{Any} = map((x) -> E((x - xs)^2), x_k)
 
 iobuf = IOBuffer()
-for alpha in range(0.01, 0.5, 25) # [0.1, 0.3, 0.4, 0.5] # 0.2 errors
-    for variance in range(0.01, 1.25, 25) # 0.5[0.0, 1.0, 2.0, 3.0]
-        for (perf_n, perf) in [(1, perf_1), (2, perf_2), (3, perf_3)]
-            with_numerics(parameters = Dict(α => alpha, v => 1.0, μ => 1.0, L => 10.0)) do
-                measure = evaluate(simplify(maximize(perf_1, constraints)));
+
+function calculate_measure(α, v, μ, L, n)
+
+    rho = max(1.0 - α*μ, 1.0 - α*L)
+
+    return rho^n + α * v
+end
+
+for (idx, perf) in enumerate(perf_n) 
+    for variance in [0.0, 1.0, 2.0, 3.0] 
+        for alpha in [0.05, 0.1, 0.15, 0.18]            
+            constraints = reduce(∧, constraint_k[1:idx-1]; init = global_constraints)
+
+            with_numerics(parameters = Dict(α => alpha, v => variance, μ => 1.0, L => 10.0)) do
+                measure = evaluate(simplify(maximize(perf, constraints)));
 
                 if measure isa Number
                     clamped_measure = measure;
                 else
                     clamped_measure = "DNF"
                 end
-                println(iobuf, "Alpha: $(alpha) | Variance: $(variance) | perf: $(perf_n) measure: $clamped_measure")
+                error = abs(measure - calculate_measure(alpha, variance, 1.0, 10.0, idx - 1))
+                println(iobuf, "Alpha: $(alpha) | Variance: $(variance) | steps: $(idx - 1) | measure: $clamped_measure | error: $error")
             end
         end
     end
 end
 
 print(String(take!(iobuf)))
+

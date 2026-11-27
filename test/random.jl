@@ -436,3 +436,9 @@ end
 # extended lit review
 # more on algorithm analysis frameworks
 # writeup on how to derive the formulas from the tests
+
+# 1. produce a csv file of all the methods (60 minutes)
+# 2. derive close form formulas (60 minutes)
+# 3. Writeup about the methods
+
+# say that this method
